@@ -1,6 +1,6 @@
 name: tap_exchange
 description: Touch two phones together to swap contacts, links, files or your own app data between Android and iPhone. Works offline, encrypted, approved by both people.
-version: 0.1.0
+version: 0.1.1
 homepage: https://flutterdev.in
 repository: https://github.com/Manish1Pandey/tap_exchange
 issue_tracker: https://github.com/Manish1Pandey/tap_exchange/issues

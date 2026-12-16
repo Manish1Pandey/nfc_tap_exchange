@@ -41,7 +41,7 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  const asha = TapContact(name: 'Asha Rao', phones: ['+91 90000 00001']);
+  const card = TapContact(name: 'Manish', phones: ['+91 90000 00001']);
   final ravi = TapContact(
     name: 'रवि',
     emails: const ['ravi@example.com'],
@@ -52,7 +52,7 @@ void main() {
 
   test('both people share contacts', () async {
     final [gotByA, gotByB] = await Future.wait([
-      pair.a.exchange(share: [asha]),
+      pair.a.exchange(share: [card]),
       pair.b.exchange(share: [ravi]),
     ]);
     final a = gotByA.single as TapContact;
@@ -64,11 +64,11 @@ void main() {
 
   test('receive only gets the card and gives nothing', () async {
     final [gotByA, gotByB] = await Future.wait([
-      pair.a.exchange(share: [asha]),
+      pair.a.exchange(share: [card]),
       pair.b.exchange(),
     ]);
     expect(gotByA, isEmpty);
-    expect((gotByB.single as TapContact).name, 'Asha Rao');
+    expect((gotByB.single as TapContact).name, 'Manish');
   });
 
   test('nothing is sent before the other person chooses', () async {
@@ -79,20 +79,20 @@ void main() {
       transmit: (m) async => sent.add(m[0]),
       disconnect: () {},
     );
-    unawaited(alone.exchange(share: [asha]).then((_) {}, onError: (_) {}));
+    unawaited(alone.exchange(share: [card]).then((_) {}, onError: (_) {}));
     await pumpEventQueue();
     expect(sent, [1], reason: 'only the choice, no content');
     alone.handleClosed(null);
   });
 
   test('the offer is visible before approving', () async {
-    final a = pair.a.exchange(share: [asha]);
+    final a = pair.a.exchange(share: [card]);
     expect((await pair.b.peerOffer).single.kind, 'contact');
     await Future.wait([a, pair.b.exchange()]);
   });
 
   test('declining tells the other person', () async {
-    final a = pair.a.exchange(share: [asha]);
+    final a = pair.a.exchange(share: [card]);
     unawaited(pair.b.decline());
     await expectLater(
       a,
@@ -150,7 +150,7 @@ void main() {
   });
 
   test('losing the link fails the exchange', () async {
-    final a = pair.a.exchange(share: [asha]);
+    final a = pair.a.exchange(share: [card]);
     pair.a.handleClosed('the other phone disconnected');
     await expectLater(a, throwsA(isA<TapException>()));
   });
