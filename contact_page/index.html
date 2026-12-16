@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfeadf">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Contact</title>
+<style>
+  :root { color-scheme: light; --ink: #12372b; --muted: #47695c; --line: #12372b26; --leaf: #17694a; --back: #f3f9ea; }
+  * { box-sizing: border-box; }
+  html { background: linear-gradient(#cfeadf, var(--back) 70%) var(--back) no-repeat; }
+  body { position: relative; margin: 0; min-height: 100dvh; color: var(--ink); font: 17px/1.45 system-ui, sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  main { position: relative; display: flex; flex-direction: column; width: min(27rem, 100%); min-height: 100dvh; margin: auto; padding: max(1rem, env(safe-area-inset-top)) 1.75rem max(1.5rem, env(safe-area-inset-bottom)); }
+  #stage { flex: 1 1 auto; min-height: 15rem; max-height: 24rem; touch-action: pan-y; cursor: grab; }
+  h1 { margin: 1rem 0 0; font-size: clamp(2.4rem, 11.5vw, 3.2rem); font-weight: 650; line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+  h1 .word { display: inline-block; }
+  h1 .bit { display: inline-block; }
+  #company { margin: .6rem 0 0; color: var(--muted); }
+  #company:empty { display: none; }
+  ul { list-style: none; margin: 1.6rem 0; padding: 0; }
+  li { position: relative; }
+  li::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--line); transform-origin: left; }
+  li a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.4rem; padding: .5rem 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  li a span:last-child { color: var(--leaf); font-weight: 600; flex: none; }
+  li a:active { opacity: .6; }
+  button { width: 100%; min-height: 3.6rem; border: 0; border-radius: 1.8rem; background: var(--leaf); color: #fff; font: inherit; font-weight: 650; font-size: 1.1rem; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+  button:active { transform: scale(.97); }
+  #hint { margin: .9rem 0 0; min-height: 1.5rem; color: var(--muted); text-align: center; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 1rem; }
+  [hidden] { display: none; }
+
+  /* Everything waits for the moment the butterflies meet, at 0.9 s. */
+  @media (prefers-reduced-motion: no-preference) {
+    .play .bit { animation: land .75s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.95s + var(--i) * 32ms); }
+    .play #company { animation: land .7s 1.5s cubic-bezier(.16, 1, .3, 1) both; }
+    .play li a { animation: land .7s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(1.5s + var(--i) * 110ms); }
+    .play li::before { animation: trace .9s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(1.35s + var(--i) * 110ms); }
+    .play button { animation: rise .8s 2s cubic-bezier(.16, 1, .3, 1) both; }
+  }
+  @keyframes land { from { opacity: 0; transform: translateY(.55em); filter: blur(10px); } }
+  @keyframes trace { from { transform: scaleX(0); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(2rem) scale(.94); } }
+</style>
+</head>
+<body>
+<canvas id="leaves" aria-hidden="true"></canvas>
+<main>
+  <div id="stage" aria-hidden="true"></div>
+  <h1 id="name">No contact here</h1>
+  <p id="company">Touch the other phone again to get their card.</p>
+  <ul id="details"></ul>
+  <button id="add" hidden>Add to contacts</button>
+  <p id="hint" role="status"></p>
+</main>
+<canvas id="butterflies" aria-hidden="true"></canvas>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // ---- The card ----
+  // It arrives after the "#". Keep it for a reload, but out of the history.
+  const readCard = () => {
+    const packed = location.hash.slice(1) || sessionStorage.getItem('card');
+    if (!packed) return null;
+    try {
+      const raw = atob(packed.replace(/-/g, '+').replace(/_/g, '/'));
+      const card = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
+      if (!card || typeof card.n !== 'string' || !card.n.trim()) return null;
+      sessionStorage.setItem('card', packed);
+      history.replaceState(null, '', location.pathname);
+      const list = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, 10);
+      const text = v => typeof v === 'string' ? v : '';
+      return { name: card.n.trim(), phones: list(card.p), emails: list(card.e), company: text(card.c), site: text(card.w) };
+    } catch { return null; }
+  };
+  const card = readCard();
+  let celebrate = () => {};
+
+  if (card) {
+    document.title = card.name;
+    const title = $('name');
+    title.textContent = '';
+    title.setAttribute('aria-label', card.name);
+    // Letters of joined scripts such as Hindi must stay together.
+    const byLetter = /^[\p{Script=Latin}\s.'’-]+$/u.test(card.name);
+    let i = 0;
+    card.name.split(/\s+/).forEach((word, n) => {
+      if (n) title.append(' ');
+      const box = document.createElement('span');
+      box.className = 'word';
+      box.setAttribute('aria-hidden', 'true');
+      for (const letter of byLetter ? word : [word]) {
+        const bit = document.createElement('span');
+        bit.className = 'bit';
+        bit.style.setProperty('--i', i++);
+        bit.textContent = letter;
+        box.append(bit);
+      }
+      title.append(box);
+    });
+    $('company').textContent = card.company;
+
+    let rows = 0;
+    const row = (text, verb, href) => {
+      const item = document.createElement('li'), link = document.createElement('a');
+      item.style.setProperty('--i', rows++);
+      link.href = href;
+      for (const part of [text, verb]) {
+        const span = document.createElement('span');
+        span.textContent = part;
+        link.append(span);
+      }
+      item.append(link);
+      $('details').append(item);
+    };
+    // Always a web address, whatever the card says.
+    const siteUrl = /^https?:\/\//i.test(card.site) ? card.site : 'https://' + card.site;
+    card.phones.forEach(p => row(p, 'Call', 'tel:' + p.replace(/[^+\d]/g, '')));
+    card.emails.forEach(e => row(e, 'Email', 'mailto:' + encodeURIComponent(e)));
+    if (card.site) row(card.site, 'Visit', siteUrl);
+
+    const safe = s => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/[,;]/g, '\\$&');
+    const words = card.name.split(/\s+/), last = words.length > 1 ? words.pop() : '';
+    const vcard = ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + safe(last) + ';' + safe(words.join(' ')) + ';;;', 'FN:' + safe(card.name),
+      ...(card.company ? ['ORG:' + safe(card.company)] : []),
+      ...card.phones.map(p => 'TEL;TYPE=CELL:' + safe(p)),
+      ...card.emails.map(e => 'EMAIL:' + safe(e)),
+      ...(card.site ? ['URL:' + siteUrl.replace(/[\r\n]/g, '')] : []), 'END:VCARD', ''].join('\r\n');
+    $('add').hidden = false;
+    $('add').onclick = () => {
+      celebrate();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([vcard], { type: 'text/vcard;charset=utf-8' }));
+      link.download = 'contact.vcf';
+      link.click();
+      $('hint').textContent = 'Open the downloaded card to save it';
+    };
+  }
+  document.documentElement.classList.add('play');
+
+  // ---- The garden ----
+  const back = $('leaves'), front = $('butterflies');
+  const under = back.getContext?.('2d'), over = front.getContext?.('2d');
+  if (!under || !over) return;
+  const TAU = Math.PI * 2, MEET = 0.9;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+  const sprite = (w, h, ox, oy, paint) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = w * 2; c.height = h * 2;
+    g.scale(2, 2); g.translate(ox, oy);
+    paint(g);
+    return g2 => g2.drawImage(c, -ox, -oy, w, h);
+  };
+
+  // One right wing, hinged at 0,0. The left one is its mirror image.
+  const FORE = new Path2D('M2-8C20-50 55-82 88-84C100-84 98-68 92-54C84-34 72-14 52-4C34 4 12 2 2-2Z');
+  const HIND = new Path2D('M2-2C22-4 52-6 66 8C80 24 72 48 56 60C44 70 30 66 22 52C12 36 4 16 2 6Z');
+  const TAIL = new Path2D('M2-2C22-4 52-6 66 8C80 24 72 46 58 56C54 62 58 78 54 90C50 94 46 88 45 78C44 68 36 66 30 60C14 40 4 16 2 6Z');
+  const wing = ([light, main, deep, edge, dot, tail]) => sprite(112, 192, 4, 92, g => {
+    const part = (path, veins, dots) => {
+      const fill = g.createRadialGradient(4, 0, 4, 4, 0, 112);
+      fill.addColorStop(0, light); fill.addColorStop(.5, main); fill.addColorStop(1, deep);
+      g.save();
+      g.clip(path);
+      g.fillStyle = fill; g.fillRect(-4, -92, 112, 192);
+      g.strokeStyle = edge; g.lineCap = 'round';
+      g.lineWidth = 1.4; g.globalAlpha = .55;
+      for (const [x, y] of veins) { g.beginPath(); g.moveTo(3, 0); g.quadraticCurveTo(x * .55, y * .72, x, y); g.stroke(); }
+      g.globalAlpha = 1; g.lineWidth = 15; g.stroke(path);
+      g.fillStyle = dot;
+      for (const [x, y, r] of dots) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+      g.restore();
+    };
+    part(tail ? TAIL : HIND, [[70, 20], [68, 42], [50, 62], [28, 56]], [[66, 22, 1.8], [67, 34, 2], [61, 46, 2], [50, 56, 1.8]]);
+    part(FORE, [[92, -78], [90, -56], [74, -24], [50, -6]], [[90, -75, 2.4], [88, -62, 2.2], [81, -47, 2], [72, -32, 2], [61, -18, 1.8]]);
+  });
+  const body = sprite(60, 110, 30, 58, g => {
+    g.strokeStyle = g.fillStyle = '#2a1c16'; g.lineCap = 'round'; g.lineWidth = 1.6;
+    for (const side of [-1, 1]) {
+      g.beginPath(); g.moveTo(side, -22); g.quadraticCurveTo(side * 5, -40, side * 17, -50); g.stroke();
+      g.beginPath(); g.arc(side * 17, -50, 2.2, 0, TAU); g.fill();
+    }
+    for (const [y, w, h] of [[-20, 4, 4.5], [-7, 5, 11], [20, 3.6, 22]]) { g.beginPath(); g.ellipse(0, y, w, h, 0, 0, TAU); g.fill(); }
+  });
+  const kinds = shuffle([
+    ['#ffc061', '#f58220', '#d9541a', '#2b1710', '#fff4e0'],
+    ['#8fe3ff', '#2a9df4', '#1458c8', '#0d1b3d', '#dff4ff'],
+    ['#fff2a0', '#ffd23f', '#f2a900', '#2a2318', '#7cc4ff', true],
+    ['#ffd0e0', '#f4679d', '#c42d74', '#43122e', '#ffe9f2'],
+    ['#dccbff', '#9a6bf0', '#5f35c0', '#23134d', '#f3ecff', true],
+  ]).map(wing);
+
+  const LEAVES = ['M0-30C16-18 18 8 0 28C-18 8-16-18 0-30Z', 'M0-32C9-14 10 12 0 30C-10 12-9-14 0-32Z', 'M0-26C22-30 26 2 0 24C-26 2-22-30 0-26Z'];
+  const leafKinds = [['#8fcf6a', '#3f9350'], ['#c6dd6b', '#7fae3c'], ['#ffd166', '#e09a2b'], ['#f7a35c', '#cf5c2e'], ['#5fbf8a', '#1f7d5a']]
+    .flatMap(([a, b]) => LEAVES.map(shape => sprite(60, 84, 30, 38, g => {
+      const fill = g.createLinearGradient(-16, -20, 16, 20);
+      fill.addColorStop(0, a); fill.addColorStop(1, b);
+      g.fillStyle = fill; g.fill(new Path2D(shape));
+      g.strokeStyle = b; g.lineWidth = 1.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(0, -22); g.quadraticCurveTo(2, 10, -2, 42); g.stroke();
+      g.lineWidth = .9;
+      for (const y of [-12, -2, 8]) for (const side of [-1, 1]) { g.beginPath(); g.moveTo(0, y + 6); g.lineTo(side * 9, y - 2); g.stroke(); }
+    })));
+
+  let W, H, box, R;
+  const measure = () => {
+    const scale = Math.min(devicePixelRatio || 1, 2), s = $('stage').getBoundingClientRect();
+    W = document.body.clientWidth; H = document.body.scrollHeight;
+    for (const [c, g] of [[back, under], [front, over]]) {
+      c.width = W * scale; c.height = H * scale;
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+    box = { l: s.left, t: s.top + scrollY, w: s.width, h: s.height, x: s.left + s.width / 2, y: s.top + scrollY + s.height / 2 };
+    R = Math.min(box.w * .5, box.h * .5);
+  };
+
+  let flies = [], leaves = [], now = 0, gust = 0, finger = null;
+  const newLeaf = (x, y, more) => ({
+    x, y, vx: 0, vy: 0, size: rand(.28, .62), a: rand(0, TAU), spin: rand(-1.1, 1.1), roll: rand(0, TAU), rolling: rand(1, 2.6),
+    sway: rand(0, TAU), fall: rand(26, 58), draw: pick(leafKinds), stays: false, ...more,
+  });
+  const newFly = (x, y, size, kind, more) => ({
+    x, y, vx: 0, vy: 0, a: 0, size, kind: kinds[kind % kinds.length], beat: rand(0, TAU), pace: rand(.85, 1.2),
+    mode: 'wander', until: 0, tx: x, ty: y, grow: 1, ...more,
+  });
+  const burst = (x, y, count, power) => {
+    for (let i = 0; i < count; i++) {
+      const a = i / count * TAU + rand(-.2, .2), v = rand(.35, 1) * power;
+      leaves.push(newLeaf(x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - power * .15, spin: rand(-5, 5) }));
+    }
+  };
+
+  const wander = f => {
+    f.mode = 'wander';
+    f.tx = box.l + rand(.04, .96) * box.w;
+    f.ty = box.t + rand(.1, .95) * box.h;
+    f.until = now + rand(1.2, 3);
+  };
+  // Somewhere to rest: the end of the name, or the button.
+  const perch = f => {
+    const spots = [];
+    const letter = card && document.querySelector('#name .word:last-child .bit:last-child')?.getBoundingClientRect();
+    if (letter) spots.push([letter.right + 16, letter.top + scrollY + 16]);
+    const add = $('add').getBoundingClientRect();
+    if (card) spots.push([add.right - 46, add.top + scrollY + 2]);
+    const free = spots.filter(([x, y]) => !flies.some(o => o !== f && o.mode === 'perch' && Math.hypot(o.tx - x, o.ty - y) < 30));
+    if (!free.length) return wander(f);
+    const [x, y] = pick(free);
+    Object.assign(f, { mode: 'perch', tx: Math.min(x, W - 22), ty: y, until: now + rand(5, 8), tilt: rand(-.5, .5) });
+  };
+
+  const turn = (from, to, by) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, by);
+  const moveFly = (f, dt) => {
+    f.grow = Math.min(1, f.grow + dt * 1.6);
+    if (f.mode === 'meet') {
+      // The two fly in along a curve and meet head to head.
+      const p = Math.min(1, now / MEET), far = Math.pow(1 - p, 1.7);
+      f.x = box.x + f.side * (R * .4 + far * (W * .5 + R * .5));
+      f.y = box.y - Math.sin(far * 2.6) * R * .55 * f.side;
+      f.a = -f.side * (TAU / 4 - .35 * far);
+      f.beat += dt * 24;
+      if (now > MEET + .45) { wander(f); f.vx = f.side * 60; f.vy = -60; }
+      return;
+    }
+    const dx = f.tx - f.x, dy = f.ty - f.y, d = Math.hypot(dx, dy) || 1;
+    const resting = f.mode === 'perch' && d < 5;
+    if (f.mode === 'wander') {
+      if (finger) { f.tx = finger.x + Math.cos(f.beat * .12 + f.pace * 9) * 46; f.ty = finger.y + Math.sin(f.beat * .12 + f.pace * 9) * 46; }
+      else if (now > f.until || d < 18) now > 4 && f.size < .4 && Math.random() < .25 ? perch(f) : wander(f);
+    } else if (f.mode === 'perch' && (now > f.until || finger)) wander(f);
+    if (resting) {
+      f.vx = f.vy = 0; f.x += dx * dt * 6; f.y += dy * dt * 6;
+      f.a = turn(f.a, f.tilt, dt * 3);
+      f.beat += dt * 2.4;
+      return;
+    }
+    const top = (f.mode === 'away' ? 330 : finger ? 260 : 105) * f.pace, go = f.mode === 'perch' ? Math.min(top, d * 2.4 + 12) : top;
+    f.vx += (dx / d * go - f.vx) * dt * 2.6 + Math.sin(f.beat * .37) * 90 * dt;
+    f.vy += (dy / d * go - f.vy) * dt * 2.6 + Math.cos(f.beat * .29) * 90 * dt;
+    // Keep a little room between them
+    if (f.mode === 'wander') for (const o of flies) {
+      const ox = f.x - o.x, oy = f.y - o.y, gap = Math.hypot(ox, oy), room = (f.size + o.size) * R * .95;
+      if (o !== f && gap > 0 && gap < room) { const push = (1 - gap / room) * 620 * dt / gap; f.vx += ox * push; f.vy += oy * push; }
+    }
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    f.a = turn(f.a, Math.atan2(f.vy, f.vx) + TAU / 4, dt * 4.5);
+    f.beat += dt * (11 + Math.hypot(f.vx, f.vy) * .05) * f.pace;
+  };
+  const drawFly = f => {
+    const open = .6 + .4 * Math.cos(f.beat), s = f.size * R / 100 * f.grow;
+    over.save();
+    over.translate(f.x, f.y - Math.sin(f.beat) * 3);
+    over.rotate(f.a);
+    over.scale(s, s);
+    for (const side of [1, -1]) {
+      over.save();
+      over.scale(side * open, 1);
+      f.kind(over);
+      over.restore();
+    }
+    body(over);
+    over.restore();
+  };
+
+  const moveLeaf = (l, dt) => {
+    const wind = 22 + 16 * Math.sin(now * .5) + gust * 260, slow = Math.exp(-dt * 2.2);
+    l.vx = l.vx * slow + (wind + Math.sin(now * 1.3 + l.sway) * 34) * (1 - slow);
+    l.vy = l.vy * slow + (l.fall - gust * 190) * (1 - slow);
+    l.x += l.vx * dt; l.y += l.vy * dt;
+    l.a += l.spin * dt; l.roll += l.rolling * dt * (1 + gust * 3);
+    l.spin += (Math.sign(l.spin) * .7 - l.spin) * dt;
+    if (l.stays && (l.y > H + 30 || l.x > W + 30)) Object.assign(l, newLeaf(rand(-.5, .8) * W, -30, { stays: true }));
+  };
+  const drawLeaf = l => {
+    const s = l.size * Math.min(1.1, R / 150);
+    under.save();
+    under.translate(l.x, l.y);
+    under.rotate(l.a);
+    under.scale(s * (.25 + .75 * Math.abs(Math.cos(l.roll))), s);
+    l.draw(under);
+    under.restore();
+  };
+  const draw = () => {
+    under.clearRect(0, 0, W, H); over.clearRect(0, 0, W, H);
+    leaves.forEach(drawLeaf); flies.forEach(drawFly);
+  };
+
+  measure();
+  if (still) {
+    flies = [[-.42, .05, .62, -.5], [.4, -.2, .52, .6], [.1, .58, .3, .2], [-.15, -.62, .28, -.9]]
+      .map(([x, y, size, a], i) => newFly(box.x + x * R, box.y + y * R, size, i, { a, beat: .4 }));
+    leaves = Array.from({ length: 12 }, () => newLeaf(rand(0, W), rand(0, box.t + box.h)));
+    draw();
+    addEventListener('resize', () => { measure(); draw(); });
+    return;
+  }
+  addEventListener('resize', measure);
+  flies = [-1, 1].map((side, i) => newFly(-99, -99, i ? .46 : .52, i, { mode: 'meet', side }));
+  leaves = Array.from({ length: 14 }, () => newLeaf(rand(-.3, 1) * W, rand(-.6, .5) * H, { stays: true }));
+  let met = false, start = null;
+  const frame = ms => {
+    start ??= ms;
+    const t = (ms - start) / 1000, dt = Math.min(.05, t - now);
+    now = t;
+    gust *= Math.exp(-dt * 1.6);
+    if (!met && t >= MEET) {
+      met = true;
+      burst(box.x, box.y, 34, R * 5.5);
+      for (let i = 0; i < 5; i++) {
+        const a = (i + rand(.2, .8)) / 5 * TAU;
+        const f = newFly(box.x, box.y, rand(.2, .34), i + 2, { grow: 0, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, a: a + TAU / 4 });
+        wander(f);
+        flies.push(f);
+      }
+    }
+    flies.forEach(f => moveFly(f, dt)); leaves.forEach(l => moveLeaf(l, dt));
+    flies = flies.filter(f => f.mode !== 'away' || f.y > -80);
+    leaves = leaves.filter(l => l.stays || (l.y < H + 40 && l.x < W + 40));
+    draw();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+
+  // Adding the contact sends a flock up from the button.
+  celebrate = () => {
+    const b = $('add').getBoundingClientRect(), y = b.top + scrollY + b.height / 2;
+    gust = 1;
+    if (flies.length > 40) return;
+    for (let i = 0; i < 16; i++) {
+      const x = b.left + (i + .5) / 16 * b.width;
+      flies.push(newFly(x, y, rand(.18, .36), i, { mode: 'away', grow: 0, vx: rand(-90, 90), vy: rand(-160, -40), tx: x + rand(-.5, .5) * W, ty: -400 }));
+    }
+    burst(box.x, y, 18, R * 3.5);
+  };
+
+  // Butterflies come to a finger
+  const stage = $('stage'), follow = e => { finger = { x: e.pageX, y: e.pageY }; };
+  stage.addEventListener('pointerdown', e => { follow(e); stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => { if (finger) follow(e); });
+  for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, () => { finger = null; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+name: tap_exchange
+description: Touch two phones together to swap contacts, links, files or your own app data between Android and iPhone. Works offline, encrypted, approved by both people.
+version: 0.1.0
+homepage: https://flutterdev.in
+repository: https://github.com/Manish1Pandey/tap_exchange
+issue_tracker: https://github.com/Manish1Pandey/tap_exchange/issues
+topics:
+  - nfc
+  - bluetooth
+  - sharing
+  - contacts
+  - qr-code
+
+screenshots:
+  - description: "The included web page that opens on phones without the app, with an Add to contacts button."
+    path: screenshots/contact_page.png
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: ^1.19.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  pigeon: ^29.0.1
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.tapexchange.tap_exchange
+        pluginClass: TapExchangePlugin
+      ios:
+        pluginClass: TapExchangePlugin

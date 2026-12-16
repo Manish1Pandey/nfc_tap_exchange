@@ -1,0 +1,8 @@
+<!-- The AID below is only a required default. start() registers the app's own. -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/tap_exchange_service"
+    android:requireDeviceUnlock="true">
+    <aid-group android:description="@string/tap_exchange_service" android:category="other">
+        <aid-filter android:name="F05441504558434847" />
+    </aid-group>
+</host-apdu-service>
