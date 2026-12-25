@@ -1,6 +1,6 @@
 # tap_exchange
 
-Touch two phones together, or scan a code, to swap contacts, links, Wi-Fi
+NFC tap to share for Flutter. Touch two phones together, or scan a code, to swap contacts, links, Wi-Fi
 details, files or your app's own data. Both people approve first, and everything
 travels over an encrypted Bluetooth link. No server, no account, no internet.
 
@@ -60,7 +60,40 @@ unlocked. Host
 turn it on when the person asks. The details stay in the link after the `#`,
 which browsers do not send to the website.
 
-## Set up
+## Ready-made screens
+
+`package:tap_exchange/tap_exchange_ui.dart` adds screens for the whole flow:
+the phone's state, Show code and Scan code buttons, the exchange with Share,
+Receive only and Decline, and what arrived, with Save and Copy buttons.
+
+```dart
+import 'package:tap_exchange/tap_exchange_ui.dart';
+
+TapShareHost(
+  tap: tap,
+  share: () => [myCard],
+  onReceived: (items) => debugPrint('Got ${items.length} items'),
+  // Optional: draw and read QR codes with any packages you like.
+  codeView: (context, code) => QrImageView(data: code),
+  scanCode: (context) => Navigator.push(context, myScannerRoute),
+  child: const TapStatus(),
+)
+```
+
+`TapShareHost` asks for permissions, starts searching, checks again when the
+app returns from Settings, and opens a `TapExchangePage` when phones touch.
+
+- **Texts:** pass `TapTexts(...)` to translate or reword any of them.
+- **Look:** the screens follow your app's `Theme`, in light and dark mode.
+- **Animation:** `TapGarden` shows butterflies and falling leaves while
+  connecting. Pass `header: const SizedBox.shrink()` for none. It stands still
+  when the phone asks for less motion.
+- **Your own flow:** use `TapExchangeView`, `TapReceivedTile` and
+  `TapShowCodePage` on their own.
+
+The screens use `package:flutter/material.dart`, so put them under a
+`MaterialApp`.
+
 
 **Android:** set `minSdk = 29`. Permissions are added for you.
 

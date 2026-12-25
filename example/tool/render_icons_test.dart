@@ -3,8 +3,11 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:tap_exchange_example/garden.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+// The icon uses the package's own drawing code.
+// ignore: implementation_imports
+import 'package:tap_exchange/src/ui/garden.dart';
 
 Future<void> _render(
   String path,

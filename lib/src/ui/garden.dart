@@ -1,17 +1,21 @@
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
-/// Butterflies wandering among falling leaves, different every time.
-class Garden extends StatefulWidget {
-  const Garden({super.key});
+/// Butterflies wandering among falling leaves, different every time it is
+/// shown. Fills the space it is given, and stands still when the person has
+/// asked for less motion.
+class TapGarden extends StatefulWidget {
+  /// Creates the animation.
+  const TapGarden({super.key});
 
   @override
-  State<Garden> createState() => _GardenState();
+  State<TapGarden> createState() => _TapGardenState();
 }
 
-class _GardenState extends State<Garden> with SingleTickerProviderStateMixin {
+class _TapGardenState extends State<TapGarden>
+    with SingleTickerProviderStateMixin {
   // Starts part way in, so a still picture also has leaves in view.
   final _time = ValueNotifier<double>(20);
   late final Ticker _ticker = createTicker(
@@ -165,6 +169,7 @@ class _GardenPainter extends CustomPainter {
   bool shouldRepaint(_GardenPainter old) => old.scene != scene;
 }
 
+/// The kinds of butterfly [TapGarden] draws.
 enum Butterfly {
   monarch(0xFFFFC061, 0xFFF58220, 0xFFD9541A, 0xFF2B1710, 0xFFFFF4E0),
   morpho(0xFF8FE3FF, 0xFF2A9DF4, 0xFF1458C8, 0xFF0D1B3D, 0xFFDFF4FF),

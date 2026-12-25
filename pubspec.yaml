@@ -1,9 +1,9 @@
 name: tap_exchange
-description: Touch two phones together to swap contacts, links, files or your own app data between Android and iPhone. Works offline, encrypted, approved by both people.
-version: 0.1.1
+description: NFC tap to share for Flutter. Touch two phones to swap contacts, links, files or app data between Android and iPhone, offline and encrypted, with ready-made screens.
+version: 0.2.0
 homepage: https://flutterdev.in
-repository: https://github.com/Manish1Pandey/tap_exchange
-issue_tracker: https://github.com/Manish1Pandey/tap_exchange/issues
+repository: https://github.com/Manish1Pandey/nfc_tap_exchange
+issue_tracker: https://github.com/Manish1Pandey/nfc_tap_exchange/issues
 topics:
   - nfc
   - bluetooth

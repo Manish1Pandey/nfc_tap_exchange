@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'tap_exchange'
-  s.version          = '0.1.1'
+  s.version          = '0.2.0'
   s.summary          = 'Touch two phones together to swap app data.'
   s.description      = <<-DESC
 Swap contacts, links, files or app data between two phones by touch or code,
